@@ -83,29 +83,33 @@ describe("ControlPlaneWorkloadTenantVerifier", () => {
     )
   })
 
-  it("refuses an expired or malformed CP workload attestation lease", async () => {
+  it.each([
+    ["2026-11-29T10:00:00+02:00", "expired"],
+    ["2026-11-29T07:59:59Z", "expired"],
+    ["", "invalid expiry"],
+    ["invalid", "invalid expiry"],
+    ["2026-11-29T09:00:00", "invalid expiry"],
+    ["2026-11-29T24:00:00Z", "invalid expiry"],
+    ["2027-02-30T10:00:00Z", "invalid expiry"],
+  ])("refuses CP lease %j (%s)", async (expiry, reason) => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-29T08:00:00Z"))
     const resolve = vi.fn().mockResolvedValue({
       context_id: "ctx",
       tenant_id: "tn_1",
       organisation_id: "canon-org-1",
-      expires_at: "2025-01-01T00:00:00Z",
+      expires_at: expiry,
     })
     const verifier = new ControlPlaneWorkloadTenantVerifier(
       fakeTokenProvider(),
       fakeControlPlaneClient(resolve),
     )
-    await expect(
-      verifier.verifyOrganisationTenant("tn_1", "canon-org-1", "corr-1"),
-    ).rejects.toThrow("expired")
-    resolve.mockResolvedValueOnce({
-      context_id: "ctx",
-      tenant_id: "tn_1",
-      organisation_id: "canon-org-1",
-      expires_at: "invalid",
-    })
-    await expect(
-      verifier.verifyOrganisationTenant("tn_1", "canon-org-1", "corr-1"),
-    ).rejects.toThrow("expired")
+    try {
+      await expect(
+        verifier.verifyOrganisationTenant("tn_1", "canon-org-1", "corr-1"),
+      ).rejects.toThrow(reason)
+    } finally {
+      now.mockRestore()
+    }
   })
 
   it("throws TenantAttestationError when the Control Plane echoes a different tenant_id", async () => {
