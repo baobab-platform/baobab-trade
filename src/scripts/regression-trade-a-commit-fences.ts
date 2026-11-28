@@ -482,6 +482,7 @@ export default async function regressionTradeACommitFences({ container }: ExecAr
     "SHADOW",
     "the fence must ship behind an inactive gate",
   )
+  const failures: unknown[] = []
   try {
     // Include the gate switch itself inside the protected scope: a transport
     // failure after DB commit must not bypass the SHADOW recovery.
@@ -890,30 +891,52 @@ export default async function regressionTradeACommitFences({ container }: ExecAr
     console.log(
       "Trade-A TA-07: native commit fences on real completeCartWorkflow/convertDraftOrderWorkflow (single consumption, cart binding, replay, concurrency, content binding at COMMIT, ambiguity, lease expiry, unattributed cart, draft finalisation, Decision 8 classification regime, forged and rewritten evidence, posture) passed with synthetic CP/IAM; LOCAL_TESTED, not EA Gate D, not L4",
     )
-  } finally {
-    // ADR-0036: the disposable acceptance harness must not strand its native
-    // gate in ENFORCED if any earlier scenario throws. The old SHADOW restore
-    // inside scenario 10 was too late to protect failures in scenarios 1-9.
-    // Update only when ENFORCED to avoid unnecessary gate revision churn.
+  } catch (error) {
+    failures.push(error)
+  }
+  // Keep the scenario failure if restoration or teardown also fails.
+  const cleanup = async (action: () => Promise<unknown>) => {
     try {
-      await pool.query(
+      await action()
+    } catch (error) {
+      failures.push(error)
+    }
+  }
+  await cleanup(async () => {
+    const current = await one<{ mode: string; revision: string }>(
+      "SELECT mode, revision FROM trade_commit_fence_enforcement WHERE singleton = true",
+    )
+    if (current.mode === "ENFORCED") {
+      const restored = await pool.query(
         `UPDATE trade_commit_fence_enforcement
            SET mode = 'SHADOW', revision = revision + 1, change_reference = $1
-         WHERE singleton = true AND mode = 'ENFORCED'`,
-        [`regression:ta07-finally-shadow:${randomUUID()}`],
+         WHERE singleton = true AND mode = 'ENFORCED' AND revision = $2`,
+        [`regression:ta07-finally-shadow:${randomUUID()}`, current.revision],
       )
-    } finally {
-      try {
-        if (!eligible)
-          await thamani
-            .listMarketProductEligibilities({
-              product_id: product.id,
-              policy_reference: POLICY_REFERENCE,
-            })
-            .then((rows) => thamani.deleteMarketProductEligibilities(rows.map((row) => row.id)))
-      } finally {
-        await pool.end()
-      }
+      assert.equal(restored.rowCount, 1, "disposable gate revision changed before SHADOW restore")
     }
+    assert.equal(
+      (
+        await one<{ mode: string }>(
+          "SELECT mode FROM trade_commit_fence_enforcement WHERE singleton = true",
+        )
+      ).mode,
+      "SHADOW",
+      "the disposable gate must be SHADOW before teardown",
+    )
+  })
+  if (!eligible) {
+    await cleanup(async () => {
+      const rows = await thamani.listMarketProductEligibilities({
+        product_id: product.id,
+        policy_reference: POLICY_REFERENCE,
+      })
+      await thamani.deleteMarketProductEligibilities(rows.map((row) => row.id))
+    })
+  }
+  await cleanup(() => pool.end())
+  if (failures.length === 1) throw failures[0]
+  if (failures.length > 1) {
+    throw new AggregateError(failures, "Trade-A TA-07 scenario or cleanup failed")
   }
 }
