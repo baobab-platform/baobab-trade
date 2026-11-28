@@ -1,6 +1,6 @@
 # BA-SEC-DEP-001 — Trade dependency security-maintenance adoption
 
-**Policy:** [Approved Shared v1.0](https://github.com/baobab-platform/shared/pull/429). Shared #429 merged on 8 November 2026; this Trade adoption pins the current strict validator by immutable commit SHA.
+**Policy:** [Approved Shared v1.0](https://github.com/baobab-platform/shared/blob/5664b1669736ddc0807709c9d2a1646325c4309a/docs/governance/baobab-dependency-security-maintenance-policy-v1.0.md). Trade pins the strict validator at the same Shared revision.
 **As reviewed:** 27 November 2026. **State:** SOURCE_COMMITTED; CI_VERIFIED, SECURITY_ALERT_PATH_VERIFIED and CONSUMER_QUALIFIED remain NOT VERIFIED.
 **Owners:** Trade Engineering, Baobab Platform Engineering and independent Security.
 
@@ -15,7 +15,7 @@
 
 Monday Africa/Johannesburg schedules are staggered; bounded PR limits, labels and commit prefixes are retained. The duplicate `target-branch: main` overrides are removed. A minor/patch-only Actions version group has explicit `applies-to: version-updates`; npm/Medusa and Docker version changes are deliberately left ungrouped for native owner review. Security patches are independent of routine cadence, and no blanket ignore was added.
 
-**Toolchain**: Trade DEV-10 PR [#186](https://github.com/baobab-platform/baobab-trade/pull/186) is a separate Node 26/npm migration, and DEV-07/DEV-11 Trade PR [#189](https://github.com/baobab-platform/baobab-trade/pull/189) has held native buyer/transaction acceptance. This policy PR changes neither branch's runtime engine, protected flags nor business transaction code. Preserve versioned CLI/lockfile coupling and re-evaluate major candidates on those owner PRs.
+**Toolchain:** Trade DEV-10 PR [#186](https://github.com/baobab-platform/baobab-trade/pull/186) moved `main` to Node 26 and npm 11. The dependency audit uses the repository's `.nvmrc` and committed npm lockfile. DEV-07/DEV-11 Trade PR [#189](https://github.com/baobab-platform/baobab-trade/pull/189) retains its independent buyer transaction acceptance gates.
 
 ## P0 — scan exceptions and prior remediation
 

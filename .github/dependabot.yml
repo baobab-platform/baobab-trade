@@ -1,5 +1,5 @@
 # BA-SEC-DEP-001 — Approved dependency/security maintenance policy v1.0.
-# Actual Trade inputs: npm@10/11 package-lock.json (per current main),
+# Actual Trade inputs: npm 11 package-lock.json (Node 26 on main),
 # root runtime/DEV-07/DEV-11 Dockerfiles, root docker-compose.yml and Actions.
 # Security patches are advisory-driven, never delayed for the Monday cadence.
 # Do not invent default-branch overrides or bypass the existing CAA-06b holds.
