@@ -136,7 +136,7 @@ describe("native Medusa order facts", () => {
     }
   })
 
-  it("fails closed for every non-zero component the current ERP v1 order envelope cannot represent", async () => {
+  it("fails closed for every non-zero component the current native order adapter does not persist", async () => {
     const unsupported = [
       "SHIPPING",
       "DUTY_AND_IMPORT_CHARGE",
