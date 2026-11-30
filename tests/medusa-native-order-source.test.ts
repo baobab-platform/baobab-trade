@@ -136,16 +136,31 @@ describe("native Medusa order facts", () => {
     }
   })
 
-  it("does not silently drop a signed duty amount from the order", async () => {
-    const h = fixture()
-    h.authority.valuation.components.push({
-      component_kind: "DUTY_AND_IMPORT_CHARGE",
-      amount_minor: 1,
-      source_reference: "signed-duty",
-      determination: "FINAL",
-    })
-    await expect(h.source.orderInput(h.db, h.order.id, h.authority)).rejects.toThrow(
-      "NATIVE_MEDUSA_ORDER_FACTS_NOT_PROVEN",
-    )
+  it("fails closed for every non-zero component the current ERP v1 order envelope cannot represent", async () => {
+    const unsupported = [
+      "SHIPPING",
+      "DUTY_AND_IMPORT_CHARGE",
+      "HANDLING",
+      "INSURANCE",
+      "SERVICE_CHARGE",
+      "REFUNDABLE_DEPOSIT",
+      "ITEM_DISCOUNT",
+      "ORDER_DISCOUNT",
+    ] as const
+
+    for (const component_kind of unsupported) {
+      const h = fixture()
+      h.authority.valuation.components.push({
+        component_kind,
+        amount_minor: 1,
+        source_reference: "signed-" + component_kind.toLowerCase(),
+        determination: "FINAL",
+      })
+      if (component_kind === "SHIPPING") h.method.amount = "0.01"
+
+      await expect(h.source.orderInput(h.db, h.order.id, h.authority)).rejects.toThrow(
+        "NATIVE_MEDUSA_ORDER_FACTS_NOT_PROVEN",
+      )
+    }
   })
 })
