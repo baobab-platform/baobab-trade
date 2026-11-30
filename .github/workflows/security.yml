@@ -52,6 +52,6 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: baobab-platform/shared/.github/workflows/security-codeql.yml@5664b1669736ddc0807709c9d2a1646325c4309a # accepted Shared main revision
+    uses: baobab-platform/shared/.github/workflows/security-codeql.yml@21bb6787b4f01e2553cda7d0c2ec49a7848dff15 # accepted Shared main revision
     with:
       languages: '["javascript-typescript"]'
