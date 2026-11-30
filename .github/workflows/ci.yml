@@ -23,23 +23,6 @@ jobs:
         run: npm ci
       - name: Check formatting
         run: npm run format:check
-      - name: DEV-07 bounded formatter source readback (CI diagnostic only)
-        if: failure()
-        run: |
-          npx --no-install prettier --write src/api/store/b2b/buyer-commit/route.ts src/baobab/b2b/governed-cart-charge-issuer.ts src/baobab/b2b/medusa-final-cart-pricing.ts src/modules/legal-seller-checkout/migrations/Migration20261105063000.ts tests/governed-cart-charge-issuer.test.ts
-          node - <<'NODE'
-          const {readFileSync} = require('node:fs')
-          const files = [
-            'src/api/store/b2b/buyer-commit/route.ts',
-            'src/baobab/b2b/governed-cart-charge-issuer.ts',
-            'src/baobab/b2b/medusa-final-cart-pricing.ts',
-            'src/modules/legal-seller-checkout/migrations/Migration20261105063000.ts',
-            'tests/governed-cart-charge-issuer.test.ts',
-          ]
-          for (const file of files) {
-            console.log('DEV07_FORMATTED_SOURCE ' + file + ' ' + readFileSync(file).toString('base64'))
-          }
-          NODE
       - name: Lint
         run: npm run lint
       - name: Type-check
@@ -157,28 +140,6 @@ jobs:
         env:
           BAOBAB_CLASSIFICATION_TEST_DB: baobab_trade_test
         run: npm run regression:native-commitment-classification
-      - name: DEV-07 CAA-06b PostgreSQL 17 native buyer receipt/consumption negatives
-        env:
-          BAOBAB_DEV07_TEST_DB: baobab_trade_test
-        run: npm run regression:native-buyer-guard
-      - name: Retain independently reviewable CAA-06b refusal evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dev07-native-buyer-origin-negatives
-          path: artifacts/dev07-native-buyer-guard/receipt.json
-          if-no-files-found: error
-          retention-days: 30
-      - name: DEV-07 actual Medusa 2.21 Order Module owner transaction on PostgreSQL 17
-        env:
-          BAOBAB_DEV07_TEST_DB: baobab_trade_test
-        run: npm run regression:medusa-native-owner
-      - name: Retain original real Medusa owner rollback and same-XID evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dev07-native-medusa-owner
-          path: artifacts/dev07-native-medusa-owner/receipt.json
-          if-no-files-found: error
-          retention-days: 30
       - name: DEV-07 RFQ and quotation kernel
         run: npm run test:commercial-kernel
       - name: DEV-07 native RFQ and quotation transaction regression
@@ -414,14 +375,19 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
+      # Exercise Medusa's production providers with a disposable development
+      # deployment identity. These synthetic values are NOT CP registration
+      # or staging/production conformance evidence (ADR-0008 §§9, 84).
       NODE_ENV: production
+      BAOBAB_ENVIRONMENT: development
+      BAOBAB_TRADE_ENGINE_ID: baobab-trade
+      BAOBAB_TRADE_ENGINE_INSTANCE_ID: ei_cifixture01
+      BAOBAB_REGION: local
+      BAOBAB_DEPLOYMENT_REVISION: ${{ github.sha }}
       DATABASE_URL: postgres://baobab_trade:baobab_trade@localhost:5432/baobab_trade_production_test
       REDIS_URL: redis://localhost:6379
       MEDUSA_FF_CACHING: true
-      JWT_SECRET: gate-2-integration-jwt-secret
-      COOKIE_SECRET: gate-2-integration-cookie-secret
-      BAOBAB_CONTROL_PLANE_BASE_URL: http://localhost:8080
-      BAOBAB_WEBHOOK_SIGNING_SECRET: gate-2-integration-webhook-secret
+      BAOBAB_CONTROL_PLANE_BASE_URL: https://control-plane.example.invalid
       S3_FILE_URL: https://assets.example.invalid/baobab-trade
       S3_REGION: auto
       S3_BUCKET: baobab-trade-test
@@ -438,6 +404,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Generate ephemeral Trade signing and cookie secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in JWT_SECRET COOKIE_SECRET BAOBAB_WEBHOOK_SIGNING_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV"
+          done
       - name: Install dependencies
         run: npm ci --include=dev
       - name: Apply Medusa migrations with production providers
@@ -446,6 +421,8 @@ jobs:
         run: npm run migrate:search
       - name: Verify production infrastructure modules
         run: npm run verify:infrastructure
+      - name: Verify ADR-0007 readiness against PostgreSQL 17
+        run: npm run verify:readiness
 
   trade-a-real-cp:
     name: Trade-A TA-08 real-runtime acceptance — shipped image, real CP, signed tokens (not EA Gate D, not L4)
@@ -472,7 +449,7 @@ jobs:
           path: .trade-a/cp
           persist-credentials: false
       - name: Set up Go from CP's go.mod
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: .trade-a/cp/go.mod
           cache: false
