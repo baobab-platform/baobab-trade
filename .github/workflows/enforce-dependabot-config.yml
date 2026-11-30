@@ -45,7 +45,7 @@ jobs:
   baseline:
     permissions:
       contents: read
-    uses: baobab-platform/shared/.github/workflows/enforce-dependabot-config.yml@5664b1669736ddc0807709c9d2a1646325c4309a # Shared main, verified 2026-11-27
+    uses: baobab-platform/shared/.github/workflows/enforce-dependabot-config.yml@21bb6787b4f01e2553cda7d0c2ec49a7848dff15 # Shared main, verified 2026-11-27
     with:
       required-ecosystems: "github-actions,npm,docker,docker-compose"
       policy-level: "strict"
