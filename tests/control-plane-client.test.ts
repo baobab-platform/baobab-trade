@@ -45,6 +45,48 @@ describe("HttpControlPlaneClient.resolveContext", () => {
     expect(JSON.parse(init.body)).toEqual({ product_id: "baobab-trade" })
   })
 
+  it("checks the expected tenant locally without sending tenant authority to Shared", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, validResponse))
+    vi.stubGlobal("fetch", fetchMock)
+
+    const client = new HttpControlPlaneClient({
+      baseUrl: "http://control-plane.local",
+      contextPath: "/v1/context/resolve",
+      productId: "baobab-trade",
+    })
+
+    const context = await client.resolveContext("token-abc", "corr-1", validResponse.tenant_id)
+
+    expect(context.tenantId).toBe(validResponse.tenant_id)
+    const [, init] = fetchMock.mock.calls[0]
+    expect(JSON.parse(init.body)).toEqual({ product_id: "baobab-trade" })
+    expect(init.redirect).toBe("error")
+    expect(init.cache).toBe("no-store")
+  })
+
+  it("refuses a CP context for a different expected tenant and partitions its cache", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, validResponse))
+    vi.stubGlobal("fetch", fetchMock)
+
+    const client = new HttpControlPlaneClient({
+      baseUrl: "http://control-plane.local",
+      contextPath: "/v1/context/resolve",
+      productId: "baobab-trade",
+    })
+
+    await client.resolveContext("token-abc", "corr-1", validResponse.tenant_id)
+    await client.resolveContext("token-abc", "corr-1", validResponse.tenant_id)
+    await client.resolveContext("token-abc", "corr-2", validResponse.tenant_id)
+    await expect(client.resolveContext("token-abc", "corr-2", "tn_other")).rejects.toThrow(
+      "different tenant request",
+    )
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(JSON.parse(init.body)).toEqual({ product_id: "baobab-trade" })
+    }
+  })
+
   it("caches a successful resolution for at most cache_ttl_seconds and fails closed after expiry", async () => {
     let now = 0
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, validResponse))

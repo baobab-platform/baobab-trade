@@ -98,9 +98,12 @@
     "regression:dev07-b2b-slice": "medusa exec ./src/scripts/regression-dev07-b2b-slice.ts",
     "qualify:dev07-iam-cp": "medusa exec ./src/scripts/qualify-dev07-iam-cp.ts",
     "regression:dev07-buyer-context": "medusa exec ./src/scripts/regression-dev07-buyer-context.ts",
+    "dev07:synthetic-price-issuer": "ts-node --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' src/scripts/serve-dev07-synthetic-price-issuer.ts",
     "qualify:dev11-rabbit-prepare": "medusa exec ./src/scripts/prepare-dev11-rabbit-event.ts",
+    "qualify:dev11-jvm-prepare": "medusa exec ./src/scripts/prepare-dev11-jvm-handoff.ts",
     "regression:commercial-lifecycle": "medusa exec ./src/scripts/regression-commercial-lifecycle.ts",
-    "test:commercial-kernel": "node --test scripts/check-commercial-lifecycle.mjs"
+    "test:commercial-kernel": "node --experimental-transform-types --test scripts/check-commercial-lifecycle.mjs",
+    "test:dev07-price-issuer": "vitest run tests/dev07-synthetic-price-issuer.test.ts tests/trade-price-issuer.test.ts tests/governed-cart-charge-issuer.test.ts"
   },
   "dependencies": {
     "@medusajs/auth-oidc": "2.21.2",

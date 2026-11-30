@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "src/baobab/b2b/**"
+      - "src/baobab/control-plane/**"
+      - "src/baobab/contracts/**"
+      - "contracts.lock.yaml"
       - "src/modules/b2b/**"
       - "src/modules/event-outbox/**"
       - "scripts/*dev11_native_business_origin.py"
@@ -53,9 +56,6 @@ jobs:
       BAOBAB_SPEND_LEDGER_TEST_DB: baobab_trade_dev07_native
       BAOBAB_DEV07_TEST_DB: baobab_trade_dev07_native
       REDIS_URL: redis://localhost:6379
-      JWT_SECRET: dev07-native-owner-disposable-jwt
-      COOKIE_SECRET: dev07-native-owner-disposable-cookie
-      BAOBAB_WEBHOOK_SIGNING_SECRET: dev07-native-owner-disposable-signature
     steps:
       - name: Checkout exact tested source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,6 +71,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Generate ephemeral test secrets
+        shell: bash
+        run: |
+          set -eu
+          {
+            printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)"
+            printf 'COOKIE_SECRET=%s\n' "$(openssl rand -hex 32)"
+            printf 'BAOBAB_WEBHOOK_SIGNING_SECRET=%s\n' "$(openssl rand -hex 32)"
+          } >> "$GITHUB_ENV"
       - name: Install immutable dependencies
         run: npm ci
       - name: Verify native PostgreSQL 17 engine
