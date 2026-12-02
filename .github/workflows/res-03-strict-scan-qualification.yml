@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   candidate:
-    uses: baobab-platform/shared/.github/workflows/foundation-repository-gates.yml@dcc00cd484032213acbbaddbee15e4cf92e1d3c3
+    uses: baobab-platform/shared/.github/workflows/foundation-repository-gates.yml@f3b64a9de989e859ca07811847ea535d6507e646
     with:
       foundation_ref: "5664b1669736ddc0807709c9d2a1646325c4309a"
       profile: container
