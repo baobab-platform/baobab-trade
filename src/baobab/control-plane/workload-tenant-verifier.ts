@@ -88,7 +88,26 @@ export class ControlPlaneWorkloadTenantVerifier implements WorkloadTenantVerifie
     ) {
       throw new TenantAttestationError("Control Plane did not attest the selected country")
     }
-    const expiresAt = resolved.expires_at ? new Date(resolved.expires_at) : undefined
+    const expiry = resolved.expires_at
+    let expiresAt: Date | undefined
+    if (expiry !== undefined) {
+      if (
+        typeof expiry !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+          expiry,
+        ) ||
+        new Date(expiry.slice(0, 10)).toJSON()?.slice(0, 10) !== expiry.slice(0, 10)
+      ) {
+        throw new TenantAttestationError("Control Plane workload attestation has an invalid expiry")
+      }
+      expiresAt = new Date(expiry)
+      if (!Number.isFinite(expiresAt.getTime())) {
+        throw new TenantAttestationError("Control Plane workload attestation has an invalid expiry")
+      }
+      if (expiresAt.getTime() <= Date.now()) {
+        throw new TenantAttestationError("Control Plane workload attestation has expired")
+      }
+    }
     return {
       contextId: resolved.context_id,
       expiresAt,
