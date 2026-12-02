@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   foundation:
-    uses: baobab-platform/shared/.github/workflows/foundation-repository-gates.yml@5664b1669736ddc0807709c9d2a1646325c4309a
+    uses: baobab-platform/shared/.github/workflows/foundation-repository-gates.yml@a0d7438ce14c6d5d42e3e1db1ab55c3ee62e126c
     with:
-      foundation_ref: "5664b1669736ddc0807709c9d2a1646325c4309a"
+      foundation_ref: "a0d7438ce14c6d5d42e3e1db1ab55c3ee62e126c"
       dependency_review_enabled: false
