@@ -32,14 +32,12 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15592275408/zip" > "$evidence"
           printf '%s  %s\n' 2e7653fa8b3c2900afea1d30f448669b0c438d6f95123dc15d305d457e34ba63 "$evidence" | sha256sum -c -
           python3 - "$evidence" <<'PY'
-          import json, re, sys, zipfile
+          import json, sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as artifact:
               evidence = json.loads(artifact.read("scan.json"))
           if evidence["evidence_type"] != "SCAN_EVIDENCE_ONLY" or evidence["run_id"] != "46855876655":
               raise SystemExit("Unexpected evidence identity")
           for finding in evidence["vulnerabilities"]:
               fields = [finding[key] for key in ("id", "package", "installed_version", "fixed_version", "severity")]
-              if not all(re.fullmatch(r"[a-zA-Z0-9@.:_+~/-]{0,160}", value) for value in fields):
-                  raise SystemExit("Unexpected characters in sanitized advisory fields")
-              print(" | ".join(fields))
+              print(json.dumps(fields, ensure_ascii=True))
           PY
