@@ -1,0 +1,17 @@
+name: ADR-SHARED-047 RES-03 candidate qualification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/res-03-strict-scan-qualification.yml'
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  candidate:
+    uses: baobab-platform/shared/.github/workflows/foundation-repository-gates.yml@dcc00cd484032213acbbaddbee15e4cf92e1d3c3
+    with:
+      foundation_ref: "5664b1669736ddc0807709c9d2a1646325c4309a"
+      profile: container
